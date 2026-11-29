@@ -118,6 +118,44 @@ jobs:
                   print(path.read_text()[:4000])
           PY
 
+      - name: Set Android NDK and minimum SDK required by audio plugins
+        working-directory: qurank/app/android
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          candidates = [Path("app/build.gradle.kts"), Path("app/build.gradle")]
+          gradle = next((p for p in candidates if p.exists()), None)
+          if gradle is None:
+              raise SystemExit("Android app Gradle file was not found")
+          source = gradle.read_text()
+
+          if re.search(r"ndkVersion\\s*=", source):
+              source = re.sub(r"ndkVersion\\s*=\\s*[^\\n]+", 'ndkVersion = "27.0.12077973"', source, count=1)
+          elif re.search(r"ndkVersion\\s+['\\\"]", source):
+              source = re.sub(r"ndkVersion\\s+['\\\"][^'\\\"]+['\\\"]", 'ndkVersion "27.0.12077973"', source, count=1)
+          else:
+              source, count = re.subn(r"(android\\s*\\{)", r'\\1\\n    ndkVersion = "27.0.12077973"', source, count=1)
+              if count != 1:
+                  raise SystemExit("Could not set Android NDK version")
+
+          patterns = [
+              (r"minSdk\\s*=\\s*flutter\\.minSdkVersion", "minSdk = 24"),
+              (r"minSdkVersion\\s+flutter\\.minSdkVersion", "minSdkVersion 24"),
+              (r"minSdkVersion\\s+21", "minSdkVersion 24"),
+              (r"minSdk\\s*=\\s*21", "minSdk = 24"),
+          ]
+          for pattern, replacement in patterns:
+              source = re.sub(pattern, replacement, source, count=1)
+          if not re.search(r"minSdk\\s*=\\s*24|minSdkVersion\\s+24", source):
+              raise SystemExit("Could not set Android minSdk to 24")
+          gradle.write_text(source)
+          print(f"Updated {gradle}: NDK 27.0.12077973, minSdk 24")
+          print(source[:5000])
+          PY
+
       - name: Build release APK
         working-directory: qurank/app
         env:
