@@ -147,7 +147,7 @@ jobs:
                   raise SystemExit("Could not find defaultConfig block")
               lines.insert(config_index + 1, "        minSdk = 24")
 
-          gradle.write_text("\\n".join(lines) + "\\n")
+          gradle.write_text("\n".join(lines) + "\n")
           print(f"Updated {gradle}: NDK 27.0.12077973, minSdk 24")
           print(gradle.read_text())
           PY
