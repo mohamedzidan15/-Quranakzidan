@@ -17,16 +17,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      - name: Verify toolchain
+        run: |
+          java -version
+          flutter --version
+          flutter doctor -v
+
       - name: Extract project archive
         run: |
           unzip -q Quranak_Alwaysdata_Configured_zidan_v6.zip -d .
           test -f qurank/app/pubspec.yaml
+          test -f qurank/app/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Install dependencies
         working-directory: qurank/app
@@ -38,14 +51,20 @@ jobs:
 
       - name: Run Flutter tests
         working-directory: qurank/app
-        run: flutter test
+        run: flutter test --reporter expanded
+
+      - name: Validate Android Gradle configuration
+        working-directory: qurank/app/android
+        run: ./gradlew --version
 
       - name: Build release APK
         working-directory: qurank/app
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
-        run: |
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+        run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+
+      - name: Verify APK output
+        run: test -s qurank/app/build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
