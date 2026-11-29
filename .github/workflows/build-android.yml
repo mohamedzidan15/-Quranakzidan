@@ -31,6 +31,24 @@ jobs:
           echo "ANDROID_ROOT=$ROOT" >> "$GITHUB_ENV"
           echo "Android project root: $ROOT"
           find "$ROOT" -maxdepth 2 -type f | sort | head -100
+      - name: Fix Kotlin inline cache visibility
+        run: |
+          set -euo pipefail
+          FILE="$ANDROID_ROOT/app/src/main/java/com/quranak/app/data/local/OfflineStorageManager.kt"
+          python - "$FILE" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); s=p.read_text()
+          old='    private val jsonCacheDir = File(context.filesDir, "json_cache").apply { mkdirs() }'
+          new='    @PublishedApi internal val jsonCacheDir = File(context.filesDir, "json_cache").apply { mkdirs() }'
+          if old in s:
+              s=s.replace(old,new,1)
+          elif new not in s:
+              raise SystemExit('Could not locate jsonCacheDir declaration to patch')
+          p.write_text(s)
+          assert new in p.read_text()
+          print('Patched inline-visible cache directory property')
+          PY
       - name: Bundle offline adhan and Quran pages
         shell: bash
         run: |
