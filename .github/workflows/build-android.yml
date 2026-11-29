@@ -37,6 +37,7 @@ jobs:
           set -euo pipefail
           APP="$ANDROID_ROOT/app/src/main"
           mkdir -p "$APP/res/raw" "$APP/assets/quran"
+          find "$APP/res/raw" -maxdepth 1 -type f -iname 'adhan.*' -delete
           cp adhan.mp3 "$APP/res/raw/adhan.mp3"
           test -s "$APP/res/raw/adhan.mp3"
           python -m pip install --quiet pillow
@@ -50,7 +51,7 @@ jobs:
           src=Path('/tmp/quran-images')
           files=[p for p in src.rglob('*') if p.is_file() and p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}]
           def key(p):
-              nums=re.findall(r'\\d+',p.stem)
+              nums=re.findall(r'\d+',p.stem)
               return (int(nums[-1]) if nums else 10**9,p.name.lower())
           files.sort(key=key)
           out=Path(__import__('os').environ['ANDROID_ROOT'])/'app/src/main/assets/quran'
@@ -79,7 +80,7 @@ jobs:
           test -s "$APK"
           mkdir -p dist
           cp "$APK" dist/Quranak.apk
-          unzip -l dist/Quranak.apk | grep -E 'res/raw/adhan|assets/quran/(1|604)\\.png'
+          unzip -l dist/Quranak.apk | grep -E 'res/raw/adhan|assets/quran/(1|604)\.png'
           echo "APK bytes: $(stat -c%s dist/Quranak.apk)"
       - uses: actions/upload-artifact@v4
         with:
