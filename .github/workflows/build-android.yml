@@ -45,7 +45,7 @@ jobs:
           src = Path('/tmp/quran-images')
           files = [p for p in src.rglob('*') if p.is_file() and p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}]
           def key(p):
-              nums = re.findall(r'\\d+', p.stem)
+              nums = re.findall(r'\d+', p.stem)
               return (int(nums[-1]) if nums else 10**9, p.name.lower())
           files.sort(key=key)
           out = Path('Quranak_Android_Only/app/src/main/assets/quran')
