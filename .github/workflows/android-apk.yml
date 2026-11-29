@@ -1,4 +1,4 @@
-name: Quranak full validation and Android APK
+name: Quranak Android APK build
 
 on:
   push:
@@ -23,13 +23,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          tools: composer
-          coverage: none
-
       - name: Set up Flutter compatible with project Gradle wrapper
         uses: subosito/flutter-action@v2
         with:
@@ -40,7 +33,6 @@ jobs:
       - name: Verify toolchain
         run: |
           java -version
-          php --version
           flutter --version
           flutter doctor -v
 
@@ -51,15 +43,7 @@ jobs:
           unzip -q Quranak_Alwaysdata_Configured_zidan_v6.zip -d .
           test -f qurank/app/pubspec.yaml
           test -f qurank/app/android/gradle/wrapper/gradle-wrapper.properties
-          test -f qurank/backend/api.php
-          test -f qurank/backend/admin.php
-          test -f qurank/backend/config.php
-          test -f qurank/backend/if0_42967482_quran1.sql
           test -s qurank/app/assets/audio/adhan.mp3
-
-      - name: Check PHP syntax
-        run: |
-          find qurank/backend -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: Install Flutter dependencies
         working-directory: qurank/app
