@@ -30,9 +30,10 @@ jobs:
           tools: composer
           coverage: none
 
-      - name: Set up Flutter
+      - name: Set up Flutter compatible with project Gradle wrapper
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.3'
           channel: stable
           cache: true
 
