@@ -81,26 +81,41 @@ jobs:
 
       - name: Align Kotlin Gradle plugin with Android audio plugins
         working-directory: qurank/app/android
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          candidates = [Path("settings.gradle"), Path("settings.gradle.kts"), Path("build.gradle"), Path("build.gradle.kts")]
+
+          candidates = [
+              Path("settings.gradle"),
+              Path("settings.gradle.kts"),
+              Path("build.gradle"),
+              Path("build.gradle.kts"),
+          ]
           changed = []
           for path in candidates:
               if not path.exists():
                   continue
-              text = path.read_text()
-              updated = re.sub(r'(id\\s*\\(?["\\']org\\.jetbrains\\.kotlin\\.android["\\']\\)?\\s+version\\s+["\\'])[^"\\']+(["\\'])', r'\\g<1>2.1.0\\2', text)
-              updated = re.sub(r'(kotlin_version\\s*=\\s*["\\'])[^"\\']+(["\\'])', r'\\g<1>2.1.0\\2', updated)
-              if updated != text:
+              original = path.read_text()
+              updated = re.sub(
+                  r"""(id\\s*\\(?["']org\\.jetbrains\\.kotlin\\.android["']\\)?\\s+version\\s+["'])[^"']+(["'])""",
+                  r"\\g<1>2.1.0\\2",
+                  original,
+              )
+              updated = re.sub(
+                  r"""(kotlin_version\\s*=\\s*["'])[^"']+(["'])""",
+                  r"\\g<1>2.1.0\\2",
+                  updated,
+              )
+              if updated != original:
                   path.write_text(updated)
                   changed.append(str(path))
-          print("Updated Kotlin plugin in:", changed or "no version declaration matched")
+          print("Kotlin Gradle plugin files updated:", changed)
           for path in candidates:
               if path.exists():
                   print(f"--- {path} ---")
-                  print(path.read_text()[:5000])
+                  print(path.read_text()[:4000])
           PY
 
       - name: Build release APK
