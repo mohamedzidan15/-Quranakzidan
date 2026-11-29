@@ -47,36 +47,70 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from PIL import Image
-          import re, subprocess
+          import re, subprocess, os
           src=Path('/tmp/quran-images')
           files=[p for p in src.rglob('*') if p.is_file() and p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}]
           def key(p):
               nums=re.findall(r'\d+',p.stem)
               return (int(nums[-1]) if nums else 10**9,p.name.lower())
           files.sort(key=key)
-          out=Path(__import__('os').environ['ANDROID_ROOT'])/'app/src/main/assets/quran'
+          out=Path(os.environ['ANDROID_ROOT'])/'app/src/main/assets/quran'
           out.mkdir(parents=True,exist_ok=True)
           if len(files)==604:
               for i,p in enumerate(files,1):
                   with Image.open(p) as im: im.convert('RGB').save(out/f'{i}.png',format='PNG',optimize=True)
-              print('Bundled 604 Quran pages from images.zip')
           else:
               print(f'images.zip has {len(files)} image files; downloading 604-page fallback')
               for i in range(1,605):
                   subprocess.run(['curl','--retry','3','--retry-delay','1','-fsSL',f'https://raw.githubusercontent.com/Miftah-Fentaw/Quran-Images/main/png/{i}.png','-o',str(out/f'{i}.png')],check=True)
-          assert len(list(out.glob('*.png')))==604
+          pages=sorted(out.glob('*.png'))
+          assert len(pages)==604, f'Expected 604 pages, found {len(pages)}'
+          for p in pages:
+              with Image.open(p) as im:
+                  im.verify()
+                  assert im.width > 0 and im.height > 0, p
+          print('Verified all 604 Quran page images')
           PY
           test -s "$APP/assets/quran/1.png"
           test -s "$APP/assets/quran/604.png"
-      - name: Inspect Kotlin compile error context
+      - name: Audit Android project sources and resources
         run: |
           set -euo pipefail
-          sed -n '100,130p' "$ANDROID_ROOT/app/src/main/java/com/quranak/app/data/local/OfflineStorageManager.kt"
+          echo "=== Project file inventory ==="
+          find "$ANDROID_ROOT" -type f | sort
+          echo "=== OfflineStorageManager ==="
+          sed -n '1,140p' "$ANDROID_ROOT/app/src/main/java/com/quranak/app/data/local/OfflineStorageManager.kt"
+          echo "=== Gradle configuration ==="
+          cat "$ANDROID_ROOT/settings.gradle.kts"
+          cat "$ANDROID_ROOT/build.gradle.kts"
+          cat "$ANDROID_ROOT/app/build.gradle.kts"
+          echo "=== Android manifest ==="
+          sed -n '1,240p' "$ANDROID_ROOT/app/src/main/AndroidManifest.xml"
+          echo "=== Resource duplicate-name audit ==="
+          python - "$ANDROID_ROOT/app/src/main/res" <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          import sys
+          root=Path(sys.argv[1]); names=defaultdict(list)
+          for p in root.rglob('*'):
+              if p.is_file():
+                  n=p.stem.lower()
+                  names[(p.parent.name,n)].append(str(p))
+          dup={k:v for k,v in names.items() if len(v)>1}
+          if dup:
+              print('Potential same-folder resource duplicates:',dup)
+          else: print('No same-folder resource-name duplicates found')
+          PY
       - name: Build debug APK
         run: |
           set -euo pipefail
           cd "$ANDROID_ROOT"
           gradle --no-daemon -PAPI_BASE_URL='https://zidan.alwaysdata.net/backend' :app:assembleDebug
+      - name: Run Android lint
+        continue-on-error: true
+        run: |
+          cd "$ANDROID_ROOT"
+          gradle --no-daemon -PAPI_BASE_URL='https://zidan.alwaysdata.net/backend' :app:lintDebug
       - name: Verify APK and bundled assets
         run: |
           set -euo pipefail
