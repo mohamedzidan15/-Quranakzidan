@@ -116,3 +116,16 @@ raw = root / "app/src/main/res/raw"
 raw.mkdir(parents=True, exist_ok=True)
 (raw / "adhan.ogg").unlink(missing_ok=True)
 print("Android source patched for Alwaysdata API and repository-bundled adhan.")
+
+
+# The current Alwaysdata API has no register_device endpoint. Keep the
+# Firebase service class for manifest compatibility, but do not call a
+# removed repository method or pretend device registration is supported.
+messaging = root / "app/src/main/java/com/mohamedzidan15/quranak/service/QuranakMessagingService.kt"
+messaging.parent.mkdir(parents=True, exist_ok=True)
+messaging.write_text("""package com.mohamedzidan15.quranak.service
+
+import com.google.firebase.messaging.FirebaseMessagingService
+
+class QuranakMessagingService : FirebaseMessagingService()
+""")
