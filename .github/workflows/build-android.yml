@@ -68,6 +68,10 @@ jobs:
           PY
           test -s "$APP/assets/quran/1.png"
           test -s "$APP/assets/quran/604.png"
+      - name: Inspect Kotlin compile error context
+        run: |
+          set -euo pipefail
+          sed -n '100,130p' "$ANDROID_ROOT/app/src/main/java/com/quranak/app/data/local/OfflineStorageManager.kt"
       - name: Build debug APK
         run: |
           set -euo pipefail
