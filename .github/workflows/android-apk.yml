@@ -99,13 +99,13 @@ jobs:
                   continue
               original = path.read_text()
               updated = re.sub(
-                  r"""(id\\s*\\(?["']org\\.jetbrains\\.kotlin\\.android["']\\)?\\s+version\\s+["'])[^"']+(["'])""",
-                  r"\\g<1>2.1.0\\2",
+                  r"""(id\s*\(?["']org\.jetbrains\.kotlin\.android["']\)?\s+version\s+["'])[^"']+(["'])""",
+                  r"\g<1>2.1.0\2",
                   original,
               )
               updated = re.sub(
-                  r"""(kotlin_version\\s*=\\s*["'])[^"']+(["'])""",
-                  r"\\g<1>2.1.0\\2",
+                  r"""(kotlin_version\s*=\s*["'])[^"']+(["'])""",
+                  r"\g<1>2.1.0\2",
                   updated,
               )
               if updated != original:
